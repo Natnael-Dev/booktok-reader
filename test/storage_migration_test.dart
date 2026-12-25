@@ -207,6 +207,7 @@ void main() {
       expect(AudioLibrary.i.books.single.tracks.first.path, at('booktok', 'audio', 'a1', '0.mp3'));
       // Let the debounced saves land before the folder is removed.
       await Future<void>.delayed(const Duration(milliseconds: 700));
+      await Storage.savesDone();
     });
 
     test('paths that did not come from a library folder are not changed', () async {
