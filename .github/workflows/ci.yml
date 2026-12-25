@@ -33,7 +33,15 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub --concurrency=1 --reporter=expanded
+      # The Android build fills the runner's disk. Remove preinstalled tools it does not use.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
       - run: flutter build apk --debug --no-pub
+      - name: Show disk space left
+        run: df -h /
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: booktok-debug-apk
