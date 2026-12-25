@@ -180,11 +180,35 @@ class Storage {
     }
   }
 
+  /// The last save queued for each file.
+  static final Map<String, Future<void>> _saves = {};
+
   /// Writes atomically (temp file + rename) so a crash never corrupts data.
+  /// Saves of the same file run one after another, because they share a temp file.
   static Future<void> writeJson(String name, Object value) async {
     final f = _file(name);
+    final json = jsonEncode(value);
+    final before = _saves[f.path];
+    final save = before == null ? _replace(f, json) : before.then((_) => _replace(f, json), onError: (_) => _replace(f, json));
+    _saves[f.path] = save;
+    try {
+      await save;
+    } finally {
+      if (identical(_saves[f.path], save)) _saves.remove(f.path);
+    }
+  }
+
+  static Future<void> _replace(File f, String json) async {
     final tmp = File('${f.path}.tmp');
-    await tmp.writeAsString(jsonEncode(value), flush: true);
+    await tmp.writeAsString(json, flush: true);
     await tmp.rename(f.path);
+  }
+
+  /// Completes when every save started so far has finished.
+  @visibleForTesting
+  static Future<void> savesDone() async {
+    while (_saves.isNotEmpty) {
+      await Future.wait([for (final s in _saves.values) s.catchError((_) {})]);
+    }
   }
 }

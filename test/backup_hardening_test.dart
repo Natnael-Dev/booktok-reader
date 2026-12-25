@@ -63,6 +63,7 @@ void main() {
     // Podcasts persists through a 500 ms debounce timer. Let any pending write land
     // before the storage directory is removed, so it cannot fail after teardown.
     await Future<void>.delayed(const Duration(milliseconds: 600));
+    await Storage.savesDone();
     try {
       storageDir.deleteSync(recursive: true);
     } catch (_) {}
